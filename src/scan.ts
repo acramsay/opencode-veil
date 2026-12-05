@@ -11,7 +11,7 @@ export type Logger = (
 
 export type ScanTarget = {
   partID: string
-  messageID: string
+  locator: string
   sessionID: string
   kind: "text" | "tool"
   get: () => string
@@ -99,7 +99,7 @@ export function createScanner(opts: {
         const event: RedactionEvent = {
           rootID,
           sessionID: target.sessionID,
-          messageID: target.messageID,
+          locator: target.locator,
           partID: target.partID,
           kind: target.kind,
           secrets: findings.length,

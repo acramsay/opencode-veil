@@ -21,8 +21,19 @@ export type Stats = {
 export type RedactionEvent = {
   rootID: string
   sessionID: string
-  messageID: string
+  locator: string
   partID: string
+  kind: "text" | "tool"
+  secrets: number
+  rules: string[]
+}
+
+export type RedactionRow = {
+  id: number
+  ts: number
+  sessionID: string
+  locator: string
+  partID: string | null
   kind: "text" | "tool"
   secrets: number
   rules: string[]
@@ -48,13 +59,21 @@ export function openDb(path: string): Database {
       ts         INTEGER NOT NULL,
       root_id    TEXT    NOT NULL,
       session_id TEXT    NOT NULL,
-      message_id TEXT,
+      locator    TEXT,
       part_id    TEXT,
       kind       TEXT    NOT NULL,
       secrets    INTEGER NOT NULL,
       rules      TEXT    NOT NULL
     )`,
   )
+  // Old installs predate the locator rename; the guard leaves fresh and migrated tables alone.
+  const columns = db
+    .query<{ name: string }, []>("PRAGMA table_info(veil_events)")
+    .all()
+    .map((column) => column.name)
+  if (columns.includes("message_id") && !columns.includes("locator")) {
+    db.run("ALTER TABLE veil_events RENAME COLUMN message_id TO locator")
+  }
   db.run("CREATE INDEX IF NOT EXISTS veil_events_root ON veil_events (root_id)")
   handles.set(resolved, db)
   return db
@@ -63,13 +82,13 @@ export function openDb(path: string): Database {
 export function recordRedaction(db: Database, event: RedactionEvent): void {
   db.query(
     `INSERT INTO veil_events
-      (ts, root_id, session_id, message_id, part_id, kind, secrets, rules)
+      (ts, root_id, session_id, locator, part_id, kind, secrets, rules)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     Date.now(),
     event.rootID,
     event.sessionID,
-    event.messageID,
+    event.locator,
     event.partID,
     event.kind,
     event.secrets,
@@ -84,6 +103,37 @@ export function countRedactions(db: Database, rootID: string): number {
     )
     .get(rootID)
   return row?.n ?? 0
+}
+
+export function listRedactions(db: Database, rootID: string, limit?: number): RedactionRow[] {
+  const rows = db
+    .query<
+      {
+        id: number
+        ts: number
+        session_id: string
+        locator: string
+        part_id: string | null
+        kind: "text" | "tool"
+        secrets: number
+        rules: string
+      },
+      [string, number]
+    >(
+      `SELECT id, ts, session_id, locator, part_id, kind, secrets, rules
+       FROM veil_events WHERE root_id = ? ORDER BY id DESC LIMIT ?`,
+    )
+    .all(rootID, limit ?? -1)
+  return rows.map((row) => ({
+    id: row.id,
+    ts: row.ts,
+    sessionID: row.session_id,
+    locator: row.locator,
+    partID: row.part_id,
+    kind: row.kind,
+    secrets: row.secrets,
+    rules: JSON.parse(row.rules) as string[],
+  }))
 }
 
 // A deleted root clears its rows; a deleted child clears its own, including rows

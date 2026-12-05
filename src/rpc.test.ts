@@ -10,7 +10,7 @@ const tempDb = () => join(mkdtempSync(join(tmpdir(), "veil-rpc-")), "veil.db")
 const event = (overrides: Partial<Parameters<typeof recordRedaction>[1]> = {}) => ({
   rootID: "root",
   sessionID: "root",
-  messageID: "m1",
+  locator: "m1",
   partID: "p1",
   kind: "text" as const,
   secrets: 1,
