@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite"
 import type { Plugin } from "@opencode/plugin"
 import { Rpc } from "@opencode/plugin/rpc"
 import { z } from "zod"
-import { countRedactions, type Stats } from "./store"
+import { countRedactions, listRedactions, type RedactionRow, type Stats } from "./store"
 
 export const Veil = Rpc.define({
   id: "veil",
@@ -10,6 +10,21 @@ export const Veil = Rpc.define({
     stats: {
       input: z.object({ sessionID: z.string() }),
       output: z.object({ healthy: z.boolean(), redactions: z.number() }),
+    },
+    redactions: {
+      input: z.object({ sessionID: z.string(), limit: z.number().optional() }),
+      output: z.array(
+        z.object({
+          id: z.number(),
+          ts: z.number(),
+          sessionID: z.string(),
+          locator: z.string(),
+          partID: z.string().nullable(),
+          kind: z.enum(["text", "tool"]),
+          secrets: z.number(),
+          rules: z.array(z.string()),
+        }),
+      ),
     },
   },
   events: {
@@ -30,6 +45,10 @@ export function statsFor(db: Database, healthy: boolean, sessionID: string): Sta
   return { healthy, redactions: countRedactions(db, sessionID) }
 }
 
+export function redactionsFor(db: Database, sessionID: string, limit?: number): RedactionRow[] {
+  return listRedactions(db, sessionID, limit)
+}
+
 // `setup` runs once per location, and each location loads its own module
 // instance, so this registers unconditionally. The host accepts the same id from
 // several locations, and each location disposes only its own registration.
@@ -40,5 +59,6 @@ export function registerVeil(
 ): Promise<VeilRpc> {
   return ctx.rpc.register(Veil, {
     stats: async ({ sessionID }) => statsFor(db, healthy, sessionID),
+    redactions: async ({ sessionID, limit }) => redactionsFor(db, sessionID, limit),
   })
 }
