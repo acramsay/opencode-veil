@@ -1,5 +1,15 @@
 # Changelog
 
+# [1.3.0](https://github.com/acramsay/opencode-veil/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* add redactions method ([002e3fc](https://github.com/acramsay/opencode-veil/commit/002e3fc037be7dbaaa4a40f80c4aba9e4a0866dc))
+* add TUI redaction log modal ([53b3b23](https://github.com/acramsay/opencode-veil/commit/53b3b23ce0b86bdb9921b665fa597ea4a851ce4b))
+* rename message_id to locator, add listRedactions ([bc89dec](https://github.com/acramsay/opencode-veil/commit/bc89decb411363cbfc95a6c77a4a5704880d1763))
+* reorganize modal footer and update README ([56d388f](https://github.com/acramsay/opencode-veil/commit/56d388f3cddb24b86b88bb05d14030147e00cb1f))
+
 # [1.2.0](https://github.com/acramsay/opencode-veil/compare/v1.1.0...v1.2.0) (2026-11-03)
 
 
