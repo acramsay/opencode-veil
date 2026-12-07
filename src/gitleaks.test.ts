@@ -102,7 +102,12 @@ describe("gitleaks pipeline", () => {
     }
   })
 
-  describe("latency", () => {
+  // Disabled: this p95 is the slowest of ~10 cold gitleaks subprocess spawns, so it
+  // measures process startup, not Veil. That cost varies ~10x between a dev box
+  // (~40ms) and a shared CI runner (~440ms), so no absolute budget is both
+  // meaningful and stable. Revisit after upgrading to betterleaks when the
+  // scanner can run in-process.
+  describe.skip("latency", () => {
     if (!binaryOk) {
       test.skip("p95 under budget (SKIPPED: gitleaks not on PATH)", () => {})
     } else {
