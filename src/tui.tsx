@@ -38,6 +38,26 @@ const EXPAND_MARKER = "-> "
 // inset from the modal's left/right edges.
 const EXPAND_INSET = 4
 
+// Footer legend: three centered columns, each a list of [label, key] pairs. Keys
+// are padded per column to the longest label so they line up within the column.
+const FOOTER_COLUMNS: ReadonlyArray<ReadonlyArray<readonly [string, string]>> = [
+  [
+    ["Move", "j/k"],
+    ["Scroll", "⇧ + j/k"],
+  ],
+  [
+    ["Expand Details", "space"],
+    ["Reveal Secrets", "r"],
+  ],
+  [
+    ["Close Log", "q, esc"],
+    ["Open Session", "↵"],
+  ],
+]
+
+const footerLine = (label: string, key: string, maxLabelLen: number): string =>
+  `${(label + ":").padEnd(maxLabelLen + 1)} ${key}`
+
 const columns = (
   time: string,
   kind: string,
@@ -419,10 +439,21 @@ export default Plugin.define({
             </For>
           </scrollbox>
           <box width="100%" height={1} border={["bottom"]} borderColor={SEP} flexShrink={0} />
-          <box width="100%" height={1} alignItems="center" flexShrink={0}>
-            <text fg={context.theme.text.muted}>
-              j/k Move · space Expand · r Reveal · ↵ Open Session · q Close
-            </text>
+          <box flexDirection="row" width="100%" justifyContent="center" gap={6} flexShrink={0}>
+            <For each={FOOTER_COLUMNS}>
+              {(column) => {
+                const maxLabelLen = Math.max(...column.map(([label]) => label.length))
+                return (
+                  <box flexDirection="column">
+                    <For each={column}>
+                      {([label, key]) => (
+                        <text fg={context.theme.text.muted}>{footerLine(label, key, maxLabelLen)}</text>
+                      )}
+                    </For>
+                  </box>
+                )
+              }}
+            </For>
           </box>
         </box>
       )

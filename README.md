@@ -53,8 +53,9 @@ with `Plugin entrypoint not found`. Run opencode from this directory to pick it 
 
 Every redaction inserts one row into a local SQLite database at `~/.cache/veil/veil.db`, table
 `veil_events`. A row records the timestamp, the root session id and the exact session id, the
-message and part ids, the span kind (`text` or `tool`), the number of secrets redacted, and the
-rule ids. The secret value is never stored, only which rules matched.
+locator (a message id for text spans, a tool-call id for tool spans) and part id, the span kind
+(`text` or `tool`), the number of secrets redacted, and the rule ids. The secret value is never
+stored, only which rules matched.
 
 Only spans gitleaks actually redacted are persisted. Clean spans and fail-open errors go to the
 opencode log instead. Rows are scoped to the root session, so a subagent's redactions roll up to
@@ -62,16 +63,37 @@ the session you're looking at, and are deleted when their session is deleted.
 
 ## Sidebar indicator
 
-The TUI sidebar shows one line, for example:
+The TUI sidebar shows a two-row block:
 
 ```
-Veil ●            3 🔍
+Veil ●                    Open Log
+ Redactions                     3
 ```
 
-The dot is green when gitleaks is on PATH and red when it is missing or the plugin is unreachable.
-The number beside `🔍` is how many secrets veil has redacted in the current session, read from the
-redaction log so it survives a server restart. The line always renders, showing a red dot and `0`
-before the first response.
+Row 1 is the `Veil` label with a health dot and the `Open Log` button, which opens the
+[redaction log modal](#redaction-log-modal). The dot is green when gitleaks is on PATH and red when
+it is missing or the plugin is unreachable. Row 2 shows the `Redactions` label and how many secrets
+veil has redacted in the current session, read from the redaction log so it survives a server
+restart. The block always renders, showing a red dot and `0` before the first response.
+
+## Redaction log modal
+
+Open the log from the `Open Log` button, the `<leader>v` keybind (the default leader is `ctrl+x`),
+or the command palette entry "Veil: redaction log". Rebind it with `keybinds["veil.redactions"]` in
+`opencode.json`.
+
+The modal lists one row per redaction for the active root session and its subagent children: time
+(relative), kind, matched rule(s), session name, and secret count.
+
+- `j` / `k` (or `↓` / `↑`) move the selection, wrapping at the ends
+- `space` expands the selected row into one excerpt window per secret, masked as `[REDACTED:<rule>]`
+- `r` reveals the raw secret in the selected expanded row; `space` resets it to masked
+- `shift+j` / `shift+k` scroll the modal
+- `return` opens the session that produced the selected redaction
+- `q` / `esc` close
+
+Excerpts are resolved from opencode's persisted session history when the modal opens; Veil stores
+no copy of the text. A row whose source text can no longer be resolved renders without an excerpt.
 
 ## Known behavior
 
@@ -88,6 +110,8 @@ before the first response.
   entropy-filters low-variance strings. `fixtures.json` records shapes that reliably do and don't
   match.
 - JWTs are redacted by gitleaks' `jwt` rule. They are secrets, not hard negatives.
+- The modal's excerpts come from the persisted session, which keeps raw text, so `r` can display
+  a raw secret on screen. Excerpts are masked by default.
 
 ## Development
 
