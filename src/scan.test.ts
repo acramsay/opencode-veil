@@ -11,7 +11,7 @@ const dbPath = () => join(mkdtempSync(join(tmpdir(), "veil-scan-")), "veil.db")
 type Row = {
   root_id: string
   session_id: string
-  message_id: string | null
+  locator: string | null
   part_id: string
   kind: string
   secrets: number
@@ -25,7 +25,7 @@ function makeTarget(text: string, opts: { partID?: string; sessionID?: string } 
   const ref = { text }
   const target: ScanTarget = {
     partID: opts.partID ?? "p",
-    messageID: "m",
+    locator: "m",
     sessionID: opts.sessionID ?? "s1",
     kind: "text",
     get: () => ref.text,
@@ -68,7 +68,7 @@ describe("createScanner", () => {
     expect(rows[0]).toMatchObject({
       root_id: "s1",
       session_id: "s1",
-      message_id: "m",
+      locator: "m",
       part_id: "p",
       kind: "text",
       secrets: 1,
@@ -240,7 +240,7 @@ describe("createScanner", () => {
       {
         rootID: "root",
         sessionID: "child",
-        messageID: "m",
+        locator: "m",
         partID: "p",
         kind: "text",
         secrets: 1,

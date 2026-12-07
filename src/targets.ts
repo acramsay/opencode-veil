@@ -6,7 +6,7 @@ import type { ScanTarget } from "./scan"
 type TextPart = { type: "text"; text: string }
 type ContentEntry = { type: string; text?: string }
 type ToolResult = { type: string; value: unknown }
-type ToolResultPart = { type: "tool-result"; result: ToolResult }
+type ToolResultPart = { type: "tool-result"; id: string; result: ToolResult }
 type Part = TextPart | ToolResultPart | { type: string }
 
 // Picks scannable spans out of a v2 model request: user text parts and tool
@@ -16,15 +16,15 @@ type Part = TextPart | ToolResultPart | { type: string }
 export function collectTargets(messages: Array<Message>, sessionID: string): ScanTarget[] {
   const out: ScanTarget[] = []
   messages.forEach((message, mi) => {
-    const messageID = message.id ?? `message-${mi}`
     const content = message.content as unknown as Part[]
     content.forEach((part, pi) => {
-      const partID = `${messageID}:${pi}`
       if (message.role === "user" && part.type === "text") {
         const text = part as TextPart
-        push(out, { partID, messageID, sessionID, kind: "text", get: () => text.text, set: (v) => { text.text = v } })
+        const locator = message.id ?? `message-${mi}`
+        push(out, { partID: `${locator}:${pi}`, locator, sessionID, kind: "text", get: () => text.text, set: (v) => { text.text = v } })
       } else if (part.type === "tool-result") {
-        collectResult(out, partID, messageID, sessionID, (part as ToolResultPart).result)
+        const toolResult = part as ToolResultPart
+        collectResult(out, toolResult.id, sessionID, toolResult.result)
       }
     })
   })
@@ -33,8 +33,7 @@ export function collectTargets(messages: Array<Message>, sessionID: string): Sca
 
 function collectResult(
   out: ScanTarget[],
-  partID: string,
-  messageID: string,
+  locator: string,
   sessionID: string,
   result: ToolResult,
 ): void {
@@ -43,8 +42,8 @@ function collectResult(
     entries.forEach((entry, ei) => {
       if (entry.type !== "text" || typeof entry.text !== "string") return
       push(out, {
-        partID: `${partID}:${ei}`,
-        messageID,
+        partID: `${locator}:${ei}`,
+        locator,
         sessionID,
         kind: "tool",
         get: () => entry.text as string,
@@ -56,8 +55,8 @@ function collectResult(
   // text / error / json: scan every string leaf of the value.
   if (typeof result.value === "string") {
     push(out, {
-      partID: `${partID}:0`,
-      messageID,
+      partID: `${locator}:0`,
+      locator,
       sessionID,
       kind: "tool",
       get: () => result.value as string,
@@ -67,8 +66,36 @@ function collectResult(
   }
   let leaf = 0
   walkStrings(result.value, (get, set) =>
-    push(out, { partID: `${partID}:${leaf++}`, messageID, sessionID, kind: "tool", get, set }),
+    push(out, { partID: `${locator}:${leaf++}`, locator, sessionID, kind: "tool", get, set }),
   )
+}
+
+// Client-side mirror of the spans collectResult scans. A persisted tool state
+// carries result text in `content` (text entries) and, for non-content results,
+// in `metadata` (the client has no `result` union). Precedence mirrors
+// collectResult: if `content` has a text entry, only those are used; otherwise
+// the metadata string leaves stand in for the value the server would walk.
+// `input` is excluded because the server scans results, not inputs. Returns the
+// spans joined in order, or undefined when the state holds no result text. Takes
+// `unknown` because the SDK tool-state union's streaming member shares no field
+// with this shape.
+export function toolStateText(state: unknown): string | undefined {
+  const { content, metadata } = (state ?? {}) as {
+    content?: Array<{ type: string; text?: string }>
+    metadata?: unknown
+  }
+  const parts: string[] = []
+  for (const entry of content ?? []) {
+    if (entry.type === "text" && typeof entry.text === "string" && entry.text.length > 0) {
+      parts.push(entry.text)
+    }
+  }
+  if (parts.length > 0) return parts.join("\n")
+  walkStrings(metadata, (get) => {
+    const text = get()
+    if (text.length > 0) parts.push(text)
+  })
+  return parts.length > 0 ? parts.join("\n") : undefined
 }
 
 function walkStrings(

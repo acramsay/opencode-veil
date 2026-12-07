@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { collectTargets } from "./targets"
+import { collectTargets, toolStateText } from "./targets"
 
 const TOKEN = "ghp_YW7qKmnZpjUMSS1TvW2QAABBlvLsAGkDxyD4"
 
@@ -38,10 +38,10 @@ describe("collectTargets", () => {
     const targets = collectTargets(messages, "s1")
     expect(targets.map((t) => t.partID).sort()).toEqual([
       "m1:0",
-      "m3:0:0",
-      "m4:0:0",
-      "m4:0:1",
-      "m5:0:0",
+      "tr1:0",
+      "tr2:0",
+      "tr2:1",
+      "tr3:0",
     ])
     expect(targets.every((t) => t.sessionID === "s1")).toBe(true)
     for (const t of targets) t.set("[REDACTED]")
@@ -78,7 +78,7 @@ describe("collectTargets", () => {
       typeof collectTargets
     >[0]
     const targets = collectTargets(messages, "s1")
-    expect(targets.map((t) => t.partID)).toEqual(["m1:0:0"])
+    expect(targets.map((t) => t.partID)).toEqual(["e1:0"])
     targets[0].set("[REDACTED]")
     expect(errResult.result.value).toBe("[REDACTED]")
   })
@@ -87,6 +87,65 @@ describe("collectTargets", () => {
     const messages = [{ role: "user", content: [{ type: "text", text: "hi" }] }] as unknown as Parameters<
       typeof collectTargets
     >[0]
-    expect(collectTargets(messages, "s1")[0].messageID).toBe("message-0")
+    expect(collectTargets(messages, "s1")[0].locator).toBe("message-0")
+  })
+
+  test("locator is the persisted message id for text and the tool-call id for tool results", () => {
+    const toolResult = {
+      type: "tool-result",
+      id: "call_abc",
+      name: "bash",
+      result: { type: "text", value: "secret" },
+    }
+    const messages = [
+      { id: "msg_1", role: "user", content: [{ type: "text", text: "hello" }] },
+      { id: "msg_2", role: "tool", content: [toolResult] },
+    ] as unknown as Parameters<typeof collectTargets>[0]
+    const targets = collectTargets(messages, "s1")
+    expect(targets.find((t) => t.kind === "text")?.locator).toBe("msg_1")
+    expect(targets.find((t) => t.kind === "tool")?.locator).toBe("call_abc")
+  })
+})
+
+describe("toolStateText", () => {
+  test("returns content text entries and ignores metadata when content text is present", () => {
+    const state = {
+      input: { command: `echo ${TOKEN}` },
+      content: [
+        { type: "text", text: `out ${TOKEN}` },
+        { type: "text", text: "second" },
+        { type: "file", uri: "file://x", mime: "text/plain" },
+      ],
+      metadata: { title: "t", output: TOKEN, nested: { deep: TOKEN } },
+    }
+    expect(toolStateText(state)).toBe([`out ${TOKEN}`, "second"].join("\n"))
+  })
+
+  test("falls back to metadata string leaves when there is no content text", () => {
+    const state = {
+      input: { command: `echo ${TOKEN}` },
+      content: [{ type: "file", uri: "file://x", mime: "text/plain" }],
+      metadata: { title: "t", output: TOKEN, nested: { deep: TOKEN } },
+    }
+    expect(toolStateText(state)).toBe(["t", TOKEN, TOKEN].join("\n"))
+  })
+
+  test("returns undefined when there is no result text", () => {
+    const onlyInput = { input: { path: "/x" } }
+    const onlyFile = { content: [{ type: "file", uri: "file://x", mime: "text/plain" }] }
+    const onlyEmpty = { content: [{ type: "text", text: "" }], metadata: { title: "" } }
+    expect(toolStateText(onlyInput)).toBeUndefined()
+    expect(toolStateText(onlyFile)).toBeUndefined()
+    expect(toolStateText(onlyEmpty)).toBeUndefined()
+  })
+
+  test("empty content text falls back to metadata leaves", () => {
+    const state = { content: [{ type: "text", text: "" }], metadata: { title: "running" } }
+    expect(toolStateText(state)).toBe("running")
+  })
+
+  test("tolerates streaming/running states with no content", () => {
+    expect(toolStateText({})).toBeUndefined()
+    expect(toolStateText({ metadata: { title: "running" } })).toBe("running")
   })
 })
