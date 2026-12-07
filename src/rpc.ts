@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import type { Plugin } from "@opencode/plugin"
 import { Rpc } from "@opencode/plugin/rpc"
 import { z } from "zod"
+import { excerptParts, scanText } from "./gitleaks"
 import { countRedactions, listRedactions, type RedactionRow, type Stats } from "./store"
 
 export const Veil = Rpc.define({
@@ -18,12 +19,18 @@ export const Veil = Rpc.define({
           id: z.number(),
           ts: z.number(),
           sessionID: z.string(),
-          locator: z.string(),
+          locator: z.string().nullable(),
           partID: z.string().nullable(),
           kind: z.enum(["text", "tool"]),
           secrets: z.number(),
           rules: z.array(z.string()),
         }),
+      ),
+    },
+    excerpt: {
+      input: z.object({ text: z.string() }),
+      output: z.array(
+        z.object({ rule: z.string(), before: z.string(), secret: z.string(), after: z.string() }),
       ),
     },
   },
@@ -60,5 +67,12 @@ export function registerVeil(
   return ctx.rpc.register(Veil, {
     stats: async ({ sessionID }) => statsFor(db, healthy, sessionID),
     redactions: async ({ sessionID, limit }) => redactionsFor(db, sessionID, limit),
+    excerpt: async ({ text }) => {
+      try {
+        return excerptParts(text, await scanText(text))
+      } catch {
+        return []
+      }
+    },
   })
 }

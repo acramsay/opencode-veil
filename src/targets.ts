@@ -70,6 +70,34 @@ function collectResult(
   )
 }
 
+// Client-side mirror of the spans collectResult scans. A persisted tool state
+// carries result text in `content` (text entries) and, for non-content results,
+// in `metadata` (the client has no `result` union). Precedence mirrors
+// collectResult: if `content` has a text entry, only those are used; otherwise
+// the metadata string leaves stand in for the value the server would walk.
+// `input` is excluded because the server scans results, not inputs. Returns the
+// spans joined in order, or undefined when the state holds no result text. Takes
+// `unknown` because the SDK tool-state union's streaming member shares no field
+// with this shape.
+export function toolStateText(state: unknown): string | undefined {
+  const { content, metadata } = (state ?? {}) as {
+    content?: Array<{ type: string; text?: string }>
+    metadata?: unknown
+  }
+  const parts: string[] = []
+  for (const entry of content ?? []) {
+    if (entry.type === "text" && typeof entry.text === "string" && entry.text.length > 0) {
+      parts.push(entry.text)
+    }
+  }
+  if (parts.length > 0) return parts.join("\n")
+  walkStrings(metadata, (get) => {
+    const text = get()
+    if (text.length > 0) parts.push(text)
+  })
+  return parts.length > 0 ? parts.join("\n") : undefined
+}
+
 function walkStrings(
   value: unknown,
   emit: (get: () => string, set: (v: string) => void) => void,

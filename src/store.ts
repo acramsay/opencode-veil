@@ -32,7 +32,9 @@ export type RedactionRow = {
   id: number
   ts: number
   sessionID: string
-  locator: string
+  // A tool-result part with no id yields no locator; such rows render without
+  // a snippet rather than failing validation.
+  locator: string | null
   partID: string | null
   kind: "text" | "tool"
   secrets: number

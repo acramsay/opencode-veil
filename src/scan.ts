@@ -19,12 +19,11 @@ export type ScanTarget = {
 }
 
 // Scans each span through gitleaks and splices findings out as
-// `[REDACTED:<rule>]`. Results are cached by content hash and re-applied on
-// every call: the outgoing transcript is rebuilt from raw history each model
-// call, so a secret reappears and must be re-redacted every time. Caching the
-// *result* rather than skipping the span keeps that correct while still paying
-// the gitleaks cost once per unique span.
-// Fail-open: any scan or store error logs and passes the text through untouched.
+// `[REDACTED:<rule>]`. Results are cached by content hash and re-applied every
+// call: the outgoing transcript is rebuilt from raw history each model call, so
+// a secret reappears and must be re-redacted. Caching the *result* rather than
+// skipping the span keeps that correct while paying gitleaks once per unique
+// span. Fail-open: any scan or store error logs and passes the text through.
 export function createScanner(opts: {
   log: Logger
   db: Database
