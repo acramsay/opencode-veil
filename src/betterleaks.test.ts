@@ -1,18 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { checkBinary, excerptParts, redactText, scanText, type Finding } from "./gitleaks"
+import { checkHealth, excerptParts, redactText, scanText, type Finding } from "./betterleaks"
 
-// Runs the local gitleaks binary, so no opencode server is needed. Skips with a
-// hint when gitleaks is missing, mirroring the shield-bash binary-check pattern.
-const BINARY = process.env.VEIL_TEST_BINARY ?? "gitleaks"
-const LATENCY_BUDGET_P95_MS = 500 // stdin spawn measured ~15ms cold
+// Runs the in-process betterleaks engine, so no opencode server is needed.
+// Skips with a hint when the native addon is unavailable (an unsupported
+// platform).
 
 type Fixture = { name: string; text: string; expect: string[] }
 const here = dirname(fileURLToPath(import.meta.url))
 const fixtures = (await Bun.file(join(here, "..", "test", "fixtures.json")).json()) as Fixture[]
 
-const binaryOk = await checkBinary(BINARY)
+const engineOk = await checkHealth()
 
 describe("excerptParts", () => {
   const finding = (rule: string, match: string): Finding => ({ rule, match })
@@ -82,15 +81,15 @@ describe("excerptParts", () => {
   })
 })
 
-describe("gitleaks pipeline", () => {
+describe("betterleaks pipeline", () => {
   describe("fixtures", () => {
     for (const fx of fixtures) {
-      if (!binaryOk) {
-        test.skip(`redact ${fx.name} (SKIPPED: gitleaks not on PATH; brew install gitleaks)`, () => {})
+      if (!engineOk) {
+        test.skip(`redact ${fx.name} (SKIPPED: betterleaks native SDK unavailable)`, () => {})
         continue
       }
       test(`redact ${fx.name}`, async () => {
-        const findings: Finding[] = await scanText(fx.text, BINARY)
+        const findings: Finding[] = await scanText(fx.text)
         const rules = [...new Set(findings.map((f) => f.rule))]
         expect(rules.sort()).toEqual([...fx.expect].sort())
         const redacted = redactText(fx.text, findings)
@@ -98,31 +97,6 @@ describe("gitleaks pipeline", () => {
           expect(redacted).toContain(`[REDACTED:${f.rule}]`)
           expect(redacted).not.toContain(f.match)
         }
-      })
-    }
-  })
-
-  // Disabled: this p95 is the slowest of ~10 cold gitleaks subprocess spawns, so it
-  // measures process startup, not Veil. That cost varies ~10x between a dev box
-  // (~40ms) and a shared CI runner (~440ms), so no absolute budget is both
-  // meaningful and stable. Revisit after upgrading to betterleaks when the
-  // scanner can run in-process.
-  describe.skip("latency", () => {
-    if (!binaryOk) {
-      test.skip("p95 under budget (SKIPPED: gitleaks not on PATH)", () => {})
-    } else {
-      test("p95 under budget across fixtures", async () => {
-        const timings: number[] = []
-        // Longest first to exercise worst-case text sizes.
-        const ordered = [...fixtures].sort((a, b) => b.text.length - a.text.length)
-        for (const fx of ordered) {
-          const start = Date.now()
-          await scanText(fx.text, BINARY)
-          timings.push(Date.now() - start)
-        }
-        timings.sort((a, b) => a - b)
-        const p95 = timings[Math.max(0, Math.ceil(timings.length * 0.95) - 1)]
-        expect(p95).toBeLessThan(LATENCY_BUDGET_P95_MS)
       })
     }
   })
