@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/acramsay/opencode-veil/compare/v1.3.0...v1.3.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* pin seroval dependency (unused at runtime) to mitigate false flag CVE. ([b4c5e2b](https://github.com/acramsay/opencode-veil/commit/b4c5e2bd69a929b0ca8a69e83f0282e34f222088))
+
 # [1.3.0](https://github.com/acramsay/opencode-veil/compare/v1.2.0...v1.3.0) (2026-12-07)
 
 
