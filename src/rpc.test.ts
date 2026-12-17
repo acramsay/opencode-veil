@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkBinary } from "./gitleaks"
+import { checkHealth } from "./betterleaks"
 import { Veil, redactionsFor, registerVeil, statsFor } from "./rpc"
 import { openDb, recordRedaction } from "./store"
 
-const BINARY = process.env.VEIL_TEST_BINARY ?? "gitleaks"
-const binaryOk = await checkBinary(BINARY)
+const engineOk = await checkHealth()
 
 const tempDb = () => join(mkdtempSync(join(tmpdir(), "veil-rpc-")), "veil.db")
 
@@ -129,8 +128,8 @@ describe("excerpt", () => {
     expect(Veil.methods.excerpt.output.safeParse(["[REDACTED:r]"]).success).toBe(false)
   })
 
-  if (!binaryOk) {
-    test.skip("handler returns structured parts (SKIPPED: gitleaks not on PATH)", () => {})
+  if (!engineOk) {
+    test.skip("handler returns structured parts (SKIPPED: betterleaks native SDK unavailable)", () => {})
   } else {
     test("handler returns structured excerpt parts for a detected secret", async () => {
       const handlers = await register()

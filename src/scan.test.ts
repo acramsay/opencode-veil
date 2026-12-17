@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { Finding } from "./gitleaks"
+import type { Finding } from "./betterleaks"
 import { createScanner, type Logger, type ScanTarget } from "./scan"
 import { openDb, type RedactionEvent } from "./store"
 
@@ -144,7 +144,7 @@ describe("createScanner", () => {
       log,
       db: openDb(path),
       getParentID: noParent,
-      scan: async () => { throw new Error("gitleaks blew up") },
+      scan: async () => { throw new Error("betterleaks blew up") },
       redact: redactRule,
     })
     const { target, ref } = makeTarget("has secret")

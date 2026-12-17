@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkBinary } from "./gitleaks"
+import { checkHealth } from "./betterleaks"
 import plugin from "./plugin"
 
 const TOKEN = "ghp_YW7qKmnZpjUMSS1TvW2QAABBlvLsAGkDxyD4"
-const BINARY = process.env.VEIL_TEST_BINARY ?? "gitleaks"
-const binaryOk = await checkBinary(BINARY)
+const engineOk = await checkHealth()
 
 // Isolate redaction writes; veil resolves the cache dir at call time.
 const withTempCache = async <T>(fn: () => Promise<T>): Promise<T> => {
@@ -78,8 +77,8 @@ describe("setup", () => {
     })
   })
 
-  if (!binaryOk) {
-    test.skip("context handler redacts (SKIPPED: gitleaks not on PATH)", () => {})
+  if (!engineOk) {
+    test.skip("context handler redacts (SKIPPED: betterleaks native SDK unavailable)", () => {})
   } else {
     test("context handler redacts user text and tool results", async () => {
       await withTempCache(async () => {

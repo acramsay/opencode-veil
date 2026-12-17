@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { createHash } from "node:crypto"
-import { redactText, scanText, type Finding } from "./gitleaks"
+import { redactText, scanText, type Finding } from "./betterleaks"
 import { recordRedaction, type RedactionEvent } from "./store"
 
 export type Logger = (
@@ -18,17 +18,17 @@ export type ScanTarget = {
   set: (v: string) => void
 }
 
-// Scans each span through gitleaks and splices findings out as
+// Scans each span through betterleaks and splices findings out as
 // `[REDACTED:<rule>]`. Results are cached by content hash and re-applied every
 // call: the outgoing transcript is rebuilt from raw history each model call, so
 // a secret reappears and must be re-redacted. Caching the *result* rather than
-// skipping the span keeps that correct while paying gitleaks once per unique
+// skipping the span keeps that correct while paying the scanner once per unique
 // span. Fail-open: any scan or store error logs and passes the text through.
 export function createScanner(opts: {
   log: Logger
   db: Database
   getParentID: (sessionID: string) => Promise<string | null>
-  // Injectable for tests; production uses the real gitleaks pipeline.
+  // Injectable for tests; production uses the real betterleaks pipeline.
   scan?: (text: string) => Promise<Finding[]>
   redact?: (text: string, findings: Finding[]) => string
   onRedact?: (event: RedactionEvent) => void

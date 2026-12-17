@@ -1,6 +1,6 @@
 import type { Message } from "@opencode/ai"
 import type { Plugin } from "@opencode/plugin"
-import { checkBinary } from "./gitleaks"
+import { checkHealth } from "./betterleaks"
 import { registerVeil } from "./rpc"
 import { createScanner, type Logger } from "./scan"
 import { countRedactions, deleteSessionEvents, openDb, veilDbPath } from "./store"
@@ -19,12 +19,12 @@ export async function setup(ctx: Plugin.Context): Promise<Plugin.Cleanup> {
   const dbPath = veilDbPath()
   const db = openDb(dbPath)
 
-  const binaryOk = await checkBinary()
-  if (!binaryOk) {
-    log("warn", "gitleaks binary not found; prompt-veil disabled (pass-through)")
+  const healthy = await checkHealth()
+  if (!healthy) {
+    log("warn", "betterleaks engine unavailable; prompt-veil disabled (pass-through)")
   }
 
-  const rpc = await registerVeil(ctx, db, binaryOk)
+  const rpc = await registerVeil(ctx, db, healthy)
 
   const { scanEach } = createScanner({
     log,
@@ -40,7 +40,7 @@ export async function setup(ctx: Plugin.Context): Promise<Plugin.Cleanup> {
   })
 
   const redact = async (event: { sessionID: string; messages: Array<Message> }): Promise<void> => {
-    if (!binaryOk) return
+    if (!healthy) return
     await scanEach(collectTargets(event.messages, event.sessionID))
   }
 
