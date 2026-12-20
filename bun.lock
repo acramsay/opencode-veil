@@ -5,6 +5,7 @@
     "": {
       "name": "opencode-veil",
       "dependencies": {
+        "@betterleaks/sdk": "^2.0.3",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -148,6 +149,12 @@
     "@babel/traverse": ["@babel/traverse@7.29.12", "", { "dependencies": { "@babel/code-frame": "^7.29.7", "@babel/generator": "^7.29.12", "@babel/helper-globals": "^7.29.7", "@babel/parser": "^7.29.12", "@babel/template": "^7.29.7", "@babel/types": "^7.29.11", "debug": "^4.3.1" } }, "sha512-MscXe/NAZcOkYEsRajHZFt3ynsb22PUi6CTrp5U7+RYycR9By84mn9mFN54YgfITiqK4hFx3Ju3tZSyzfpS5ew=="],
 
     "@babel/types": ["@babel/types@7.29.11", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.11", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ=="],
+
+    "@betterleaks/sdk": ["@betterleaks/sdk@2.0.3", "", { "optionalDependencies": { "@betterleaks/sdk-darwin-arm64": "2.0.3", "@betterleaks/sdk-darwin-x64": "2.0.3", "@betterleaks/sdk-linux-arm64": "2.0.3", "@betterleaks/sdk-linux-x64": "2.0.3" } }, "sha512-g8GUUCV9yXKg1HfgYDS0RviR1cchkasSrin6lwvzSLswaDNqEH5o/t5Bl7TEYyUjTJ8QJ7Jo2DAtQXivurwA5w=="],
+
+    "@betterleaks/sdk-linux-arm64": ["@betterleaks/sdk-linux-arm64@2.0.3", "", { "os": "linux", "cpu": "arm64" }, "sha512-PwfUAEGQenBXMo2u1wGdew8905G3mVfQJf6y1usV0qYdq+kEGnsH+n1RGwd2susg8FOwa4wKrVfuDmucsVLeHA=="],
+
+    "@betterleaks/sdk-linux-x64": ["@betterleaks/sdk-linux-x64@2.0.3", "", { "os": "linux", "cpu": "x64" }, "sha512-Q9v5deIHQPzTWxfttT0saDp3bQNq+BWLkRQemejAn/yEZvvTLmK/71C+5JXE3ZspK+01Oh/2xfjk3zx8GUQlRw=="],
 
     "@colors/colors": ["@colors/colors@1.5.0", "", {}, "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ=="],
 
