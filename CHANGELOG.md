@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/acramsay/opencode-veil/compare/v1.3.1...v1.3.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* mark TUI peers optional and drop seroval pin ([7b9d165](https://github.com/acramsay/opencode-veil/commit/7b9d16534ff938c1b7d40d78d3ac49c65e307780))
+
 ## [1.3.1](https://github.com/acramsay/opencode-veil/compare/v1.3.0...v1.3.1) (2026-12-17)
 
 
