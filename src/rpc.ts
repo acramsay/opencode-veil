@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite"
 import type { Plugin } from "@opencode/plugin"
 import { Rpc } from "@opencode/plugin/rpc"
 import { z } from "zod"
-import { excerptParts, scanText } from "./gitleaks"
+import { excerptParts, scanText } from "./betterleaks"
 import { countRedactions, listRedactions, type RedactionRow, type Stats } from "./store"
 
 export const Veil = Rpc.define({

@@ -20,15 +20,17 @@ Assistant text parts are never scanned. They are the model's own prior output.
 
 Nothing ever blocks a prompt. Any scanner error is logged and the text passes through unchanged.
 
-Detection is fully local. [gitleaks](https://github.com/gitleaks/gitleaks) runs as
-`gitleaks stdin`, no temp files, no network, ~25-35ms per span, no generative model involved. If
-the binary is missing, the plugin disables itself and logs a warning to opencode.
+Detection is fully local. [betterleaks](https://github.com/betterleaks/betterleaks) runs
+in-process through its Node SDK (`@betterleaks/sdk`): no temp files, no network, no subprocess, no
+generative model involved. If the native addon is unavailable (an unsupported platform), the plugin
+disables itself and logs a warning to opencode.
 
 ## Install
 
-Requires [gitleaks](https://github.com/gitleaks/gitleaks) on PATH (`brew install gitleaks` on
-macOS). The sidebar shows whether gitleaks is available as a health dot and the current session's
-redaction count; see [Sidebar indicator](#sidebar-indicator).
+The scanner ships as an npm dependency (`@betterleaks/sdk`) with a prebuilt native addon; there is
+nothing to install separately. Requires macOS or glibc Linux; Windows is not supported. The sidebar
+shows whether the engine is available as a health dot and the current session's redaction count;
+see [Sidebar indicator](#sidebar-indicator).
 
 Add the package to opencode.json:
 
@@ -57,7 +59,7 @@ locator (a message id for text spans, a tool-call id for tool spans) and part id
 (`text` or `tool`), the number of secrets redacted, and the rule ids. The secret value is never
 stored, only which rules matched.
 
-Only spans gitleaks actually redacted are persisted. Clean spans and fail-open errors go to the
+Only spans the scanner actually redacted are persisted. Clean spans and fail-open errors go to the
 opencode log instead. Rows are scoped to the root session, so a subagent's redactions roll up to
 the session you're looking at, and are deleted when their session is deleted.
 
@@ -71,8 +73,8 @@ Veil ●                    Open Log
 ```
 
 Row 1 is the `Veil` label with a health dot and the `Open Log` button, which opens the
-[redaction log modal](#redaction-log-modal). The dot is green when gitleaks is on PATH and red when
-it is missing or the plugin is unreachable. Row 2 shows the `Redactions` label and how many secrets
+[redaction log modal](#redaction-log-modal). The dot is green when the engine is available and red
+when it is missing or the plugin is unreachable. Row 2 shows the `Redactions` label and how many secrets
 veil has redacted in the current session, read from the redaction log so it survives a server
 restart. The block always renders, showing a red dot and `0` before the first response.
 
@@ -100,16 +102,18 @@ no copy of the text. A row whose source text can no longer be resolved renders w
 - Redaction mutates only the outgoing request. The stored session and persisted history keep
   the raw text. This plugin does not rewrite history.
 - Scan results are cached by content hash and re-applied on every model call, so a repeated
-  span costs a hash lookup rather than another gitleaks run.
+  span costs a hash lookup rather than another scan.
 - Assistant text, reasoning, system parts, media/file parts, and tool inputs pass through
   unscrubbed. Tool inputs are model-authored and redacting them would corrupt legitimate
   writes, so they stay untouched by design.
 - `@`-mention file injection is scanned, but the stored session still keeps the raw file text;
   redaction applies to the outgoing prompt only.
-- gitleaks' default ruleset deliberately allowlists example keys (`AKIA...EXAMPLE`) and
+- betterleaks decodes base64, hex, and percent-wrapped secrets before matching (decode depth 5).
+  veil redacts the encoded span as it appears in the text.
+- betterleaks' default ruleset deliberately allowlists example keys (`AKIA...EXAMPLE`) and
   entropy-filters low-variance strings. `fixtures.json` records shapes that reliably do and don't
   match.
-- JWTs are redacted by gitleaks' `jwt` rule. They are secrets, not hard negatives.
+- JWTs are redacted by betterleaks' `jwt` rule. They are secrets, not hard negatives.
 - The modal's excerpts come from the persisted session, which keeps raw text, so `r` can display
   a raw secret on screen. Excerpts are masked by default.
 
@@ -118,7 +122,7 @@ no copy of the text. A row whose source text can no longer be resolved renders w
 ```
 bun install
 bun run typecheck
-bun run test              # unit: scanner, target collection, gitleaks fixtures
+bun run test              # unit: scanner, target collection, betterleaks fixtures
 bun run test:integration  # spawns opencode2 against a local provider stub
 bun run build:tui         # precompile the TUI entry from src/tui.tsx
 ```
@@ -127,10 +131,11 @@ The published TUI entry is a precompiled copy of `src/tui.tsx`, a workaround for
 running the Solid JSX transform on TSX from `node_modules`. Run `bun run build:tui` after editing
 `src/tui.tsx`; `prepublishOnly` regenerates it on release.
 
-Unit tests are co-located in `src/*.test.ts`. The gitleaks suite runs against the local binary and
-skips with a hint when it is missing; the scanner and collector suites use injected fakes and need
-nothing external. `fixtures.json` contains synthetic secrets that gitleaks must match, so GitHub
-may raise secret-scanning alerts on this repo. Those are expected false positives.
+Unit tests are co-located in `src/*.test.ts`. The betterleaks suite runs in-process against the
+installed native addon and skips with a hint when the addon is unavailable; the scanner and
+collector suites use injected fakes and need nothing external. `fixtures.json` contains synthetic
+secrets that betterleaks must match, so GitHub may raise secret-scanning alerts on this repo. Those
+are expected false positives.
 
 Integration tests (`test/integration.test.ts`) spawn a real `opencode2 run --standalone` in a
 throwaway project. A local OpenAI-compatible stub stands in for the provider, so there is no
